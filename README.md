@@ -27,6 +27,6 @@ Development requires Node.js 24 or later.
 
 ## License
 
-© 2026 [mithun-1705](https://github.com/mithun-1705). The code uses the [MIT license](LICENSE). Third-party offer data remains subject to its providers’ terms.
+© 2026 [Mithun](https://github.com/mithun-1705). The code uses the [MIT license](LICENSE). Third-party offer data remains subject to its providers’ terms.
 
 Dropkeep is not affiliated with or endorsed by Epic Games or Valve.
