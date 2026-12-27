@@ -1,10 +1,12 @@
 import { links, STORES } from './offers.js';
-import { DEFAULTS, HOUR, STORE_IDS, visibleGames } from './catalog.js';
+import { DEFAULTS, HOUR, STORE_IDS, listing, sources } from './catalog.js';
 
 const $ = id => document.getElementById(id);
 let catalog;
 let checking = false;
 let autoCheck = true;
+let expanded = true;
+let filter = 'all';
 
 function element(tag, className, text) {
   const el = document.createElement(tag);
@@ -55,28 +57,38 @@ function remaining(ms) {
 
 function gameRow(game, now) {
   const row = element('article', 'game');
-  const title = element('div', 'title-row');
+  const title = element('div', 'description');
   title.append(element('h4', '', game.title));
-  if (game.end) {
+  if (game.approximate) {
+    const date = new Date(game.approximate).toLocaleDateString(undefined, {
+      month: 'short', day: 'numeric', timeZone: 'UTC',
+    });
+    title.append(element('span', 'deadline', 'Around ' + date + ' · Check store'));
+  } else if (game.end) {
     const ms = game.end - now;
     const deadline = element('time', 'deadline' + (ms < 24 * HOUR ? ' soon' : ''), remaining(ms));
     deadline.dateTime = new Date(game.end).toISOString();
     deadline.title = 'Ends ' + localTime(game.end);
     deadline.prepend(icon('time'));
     title.append(deadline);
+  } else if (game.dlc) {
+    title.append(element('span', 'deadline dlc', 'DLC · Requires base game'));
+  } else {
+    title.append(element('span', 'deadline', 'Full game · 100% off'));
   }
   const actions = element('div', 'actions');
   const { web, launcher } = links(game);
-  const view = anchor(web, 'View offer', 'primary', 'external');
-  view.title = 'Check the price and claim in ' + STORES[game.store].name;
-  actions.append(view);
+  const view = anchor(web, game.community && !game.product ? 'Find' : 'View', 'primary', 'external');
+  view.title = 'View ' + game.title + ' on ' + STORES[game.store].name;
+  view.setAttribute('aria-label', view.title);
   if (launcher) {
     const steam = game.store === 'steam';
-    const open = anchor(launcher, steam ? 'Install in Steam' : 'Open launcher', 'secondary', 'client');
-    open.title = steam ? 'After claiming, open the Steam install prompt'
-      : 'View in Epic Games Launcher. Install from your library after claiming.';
+    const open = anchor(launcher, '', 'secondary', 'client');
+    open.title = steam ? 'Install in Steam after claiming' : 'Open in Epic Games Launcher';
+    open.setAttribute('aria-label', open.title + ' · ' + game.title);
     actions.append(open);
   }
+  actions.append(view);
   row.append(title, actions);
   return row;
 }
@@ -91,13 +103,14 @@ function storePanel(id, games, now) {
   head.append(element('h3', '', store.name), browse);
   panel.append(head);
   const stale = data && now - data.successAt >= 3 * HOUR;
-  if (data?.failed || stale) {
-    const status = data.failed ? 'Check failed.' : 'Offers may have changed.';
-    const note = games.length ? ' Showing results from ' + elapsed(now - data.successAt) + '.'
-      : ' Refresh or check the store.';
-    panel.append(element('p', 'warning', status + note));
+  const feeds = id === 'steam' ? ['steam', 'dlc'] : expanded ? ['epic', 'community'] : ['epic'];
+  const names = { epic: 'Epic featured games', steam: 'Steam games', community: 'GamerPower', dlc: 'Steam DLC' };
+  const failed = feeds.filter(key => catalog?.[key]?.failed || now - catalog?.[key]?.successAt >= 3 * HOUR);
+  if (failed.length) {
+    panel.append(element('p', 'warning', 'Couldn’t refresh ' + failed.map(key => names[key]).join(' or ')
+      + '. Check the store for current offers.'));
   } else if (!games.length) {
-    panel.append(element('p', 'empty', !data ? 'Checking the store…' : 'No free-to-keep games found.'));
+    panel.append(element('p', 'empty', !data ? 'Checking the store…' : 'No free-to-keep offers found.'));
   }
   for (const game of games) panel.append(gameRow(game, now));
   if (!stale && data?.next?.start > now) {
@@ -114,19 +127,27 @@ function storePanel(id, games, now) {
 
 function render() {
   const now = Date.now();
-  let count = 0;
-  const panels = STORE_IDS.map(id => {
-    const games = visibleGames(catalog?.[id], now);
-    count += games.length;
-    return storePanel(id, games, now);
-  });
-  const incomplete = STORE_IDS.some(id => !catalog?.[id] || catalog[id].failed
+  const games = listing(catalog, now, expanded);
+  const count = games.length;
+  const dlc = games.filter(g => g.dlc).length;
+  const full = count - dlc;
+  const panels = [];
+  $('all-count').textContent = count;
+  for (const id of STORE_IDS) {
+    const entries = games.filter(game => game.store === id);
+    $(id + '-count').textContent = entries.length;
+    if (filter === 'all' || filter === id) panels.push(storePanel(id, entries, now));
+  }
+  const incomplete = sources(expanded).some(id => !catalog?.[id] || catalog[id].failed
     || now - catalog[id].successAt >= 3 * HOUR);
-  let heading = count === 1 ? '1 game live' : count + ' games live';
-  if (incomplete) heading = count ? count + (count === 1 ? ' game found' : ' games found') : 'Check stores';
-  else if (!count) heading = 'No games live';
+  let heading = count === 1 ? '1 offer live' : count + ' offers live';
+  if (incomplete) heading = count ? count + (count === 1 ? ' offer found' : ' offers found') : 'Check stores';
+  else if (!count) heading = 'No offers live';
   if (checking && !catalog) heading = 'Checking…';
   $('summary').textContent = heading;
+  $('breakdown').textContent = checking ? 'Checking for offers…'
+    : full + (full === 1 ? ' full game' : ' full games') + ' · ' + dlc + (dlc === 1 ? ' add-on' : ' add-ons');
+  $('credit').hidden = !expanded;
   $('checked').textContent = checking ? 'Checking stores…' : catalog
     ? 'Checked ' + elapsed(now - catalog.checkedAt) : 'Refresh to check for games';
   $('stores').replaceChildren(...panels);
@@ -161,6 +182,8 @@ function showSettings(show) {
 async function preferences() {
   const options = await chrome.storage.local.get(DEFAULTS);
   autoCheck = options.autoCheck;
+  expanded = options.expanded;
+  $('expanded').checked = expanded;
   $('autoCheck').checked = autoCheck;
   $('autoOpen').checked = options.autoOpen;
   $('notifications').checked = await chrome.permissions.contains({ permissions: ['notifications'] });
@@ -171,7 +194,18 @@ async function preferences() {
 $('settings').onclick = $('privacy').onclick = () => showSettings(true);
 $('back-button').onclick = () => showSettings(false);
 $('check').onclick = check;
-for (const option of ['autoCheck', 'autoOpen']) {
+for (const button of document.querySelectorAll('#filters button')) {
+  button.onclick = () => {
+    filter = button.dataset.store;
+    for (const tab of document.querySelectorAll('#filters button')) {
+      tab.setAttribute('aria-pressed', String(tab === button));
+    }
+    render();
+    document.querySelector('main').scrollTop = 0;
+    window.scrollTo(0, 0);
+  };
+}
+for (const option of ['autoCheck', 'autoOpen', 'expanded']) {
   $(option).onchange = async () => {
     await chrome.storage.local.set({ [option]: $(option).checked });
     await preferences();
@@ -193,7 +227,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     catalog = changes.catalog.newValue;
     render();
   }
-  if (changes.autoCheck || changes.autoOpen) preferences();
+  if (changes.autoCheck || changes.autoOpen || changes.expanded) preferences();
 });
 
 ({ catalog } = await chrome.storage.local.get('catalog'));

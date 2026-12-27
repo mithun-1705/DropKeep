@@ -1,5 +1,5 @@
 import { fetchOffers, links } from './offers.js';
-import { boundary, combine, DEFAULTS, STORE_IDS, visibleGames } from './catalog.js';
+import { boundary, combine, DEFAULTS, listing, sources } from './catalog.js';
 
 const PERIODIC = 'hourly';
 const ROTATION = 'epic-rotation';
@@ -21,8 +21,8 @@ async function schedule(catalog) {
 }
 
 async function badge(catalog, enabled) {
-  const count = STORE_IDS.reduce((sum, id) => sum + visibleGames(catalog?.[id], Date.now()).length, 0);
-  const missing = STORE_IDS.some(id => catalog?.[id]?.failed);
+  const count = listing(catalog, Date.now()).length;
+  const missing = Object.values(catalog ?? {}).some(source => source?.failed);
   const text = count ? String(count) : missing ? '!' : '';
   await chrome.action.setBadgeBackgroundColor({ color: count ? '#66F0C7' : '#FBC274' });
   await chrome.action.setBadgeTextColor({ color: '#111323' });
@@ -41,7 +41,7 @@ async function announce(games, autoOpen) {
     await chrome.notifications.create(ALERT, {
       type: 'basic',
       iconUrl: 'icons/128.png',
-      title: games.length === 1 ? 'New free game' : games.length + ' new free games',
+      title: games.length === 1 ? 'New free offer' : games.length + ' new free offers',
       message: games.map(g => g.title).join(' · ').slice(0, 180),
       contextMessage: 'Open Dropkeep to see the offers',
     });
@@ -49,9 +49,10 @@ async function announce(games, autoOpen) {
 }
 
 async function update(manual) {
-  if (!manual && !(await settings()).autoCheck) return;
+  const options = await settings();
+  if (!manual && !options.autoCheck) return;
   const { catalog: previous } = await chrome.storage.local.get('catalog');
-  const responses = Object.fromEntries(await Promise.all(STORE_IDS.map(async id => {
+  const responses = Object.fromEntries(await Promise.all(sources(options.expanded).map(async id => {
     try {
       return [id, await fetchOffers(id)];
     } catch {
@@ -59,9 +60,9 @@ async function update(manual) {
       return [id, null];
     }
   })));
-  const { catalog, fresh } = combine(previous, responses, Date.now());
+  const { autoCheck, autoOpen, expanded } = await settings();
+  const { catalog, fresh } = combine(previous, responses, Date.now(), expanded);
   await chrome.storage.local.set({ catalog });
-  const { autoCheck, autoOpen } = await settings();
   await Promise.all([badge(catalog, autoCheck), schedule(catalog)]);
   if (autoCheck) {
     try {
@@ -92,11 +93,17 @@ chrome.alarms.onAlarm.addListener(alarm => {
 });
 
 chrome.storage.onChanged.addListener(async (changes, area) => {
-  if (area !== 'local' || !changes.autoCheck) return;
+  if (area !== 'local' || !(changes.autoCheck || changes.expanded)) return;
+  if (changes.expanded && checking) await checking;
   const { catalog } = await chrome.storage.local.get('catalog');
+  const options = await settings();
+  if (!options.expanded && catalog?.community) {
+    delete catalog.community;
+    await chrome.storage.local.set({ catalog });
+  }
   await schedule(catalog);
-  if (changes.autoCheck.newValue) await refresh();
-  else await badge(catalog, false);
+  if (options.autoCheck && (changes.autoCheck?.newValue || changes.expanded?.newValue)) await refresh();
+  else await badge(catalog, options.autoCheck);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {

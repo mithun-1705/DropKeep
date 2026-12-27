@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fetchOffers, links, parseEpic, parseSteam, STORES } from '../extension/offers.js';
+import { fetchOffers, links, parseEpic, parseSteam, STORES, FEEDS } from '../extension/offers.js';
 import { boundary, combine, HOUR, visibleGames } from '../extension/catalog.js';
 
 const now = Date.UTC(2026, 5, 12, 9);
@@ -84,7 +84,7 @@ test('Invalid identifiers cannot redirect a store or launch an arbitrary applica
   }
 });
 
-test('Polling performs two fixed anonymous GETs, without cookies, redirects or referrers', async () => {
+test('All four feeds use fixed GETs without cookies, redirects or referrers', async () => {
   const calls = [];
   const request = async (url, options) => {
     calls.push(url);
@@ -96,12 +96,15 @@ test('Polling performs two fixed anonymous GETs, without cookies, redirects or r
     assert.equal(options.body, undefined);
     assert.equal(options.headers, undefined);
     assert.ok(options.signal instanceof AbortSignal);
-    return { ok: true, json: async () => url === STORES.steam.feed ? results() : catalog() };
+    return { ok: true, json: async () => url === FEEDS.epic ? catalog() : url === FEEDS.community ? [] : results() };
   };
   await fetchOffers('epic', request);
   await fetchOffers('steam', request);
-  assert.deepEqual(calls, [STORES.epic.feed, STORES.steam.feed]);
+  await fetchOffers('dlc', request);
+  await fetchOffers('community', request);
+  assert.deepEqual(calls, Object.values(FEEDS));
   assert.match(calls[1], /category1=998/);
+  assert.match(calls[2], /category1=21/);
   await assert.rejects(fetchOffers('steam', async () => ({ ok: false })));
 });
 
@@ -131,12 +134,12 @@ test('The manifest limits permissions and bundles all code and graphics', () => 
   const read = name => readFileSync(new URL('../extension/' + name, import.meta.url), 'utf8');
   const manifest = JSON.parse(read('manifest.json'));
   assert.deepEqual(manifest.host_permissions, [
-    'https://store-site-backend-static.ak.epicgames.com/*', 'https://store.steampowered.com/*',
+    'https://store-site-backend-static.ak.epicgames.com/*', 'https://store.steampowered.com/*', 'https://www.gamerpower.com/*',
   ]);
   assert.deepEqual(manifest.permissions, ['alarms', 'storage']);
   assert.deepEqual(manifest.optional_permissions, ['notifications']);
   assert.equal(manifest.content_scripts, undefined);
   assert.equal(manifest.externally_connectable, undefined);
-  assert.doesNotMatch(read('popup.html') + read('popup.css'), /https:\/\//);
+  assert.doesNotMatch(read('popup.html').replace('href="https://www.gamerpower.com/"', '') + read('popup.css'), /https:\/\//);
   assert.doesNotMatch(read('popup.js') + read('worker.js'), /innerHTML|\.cookies\b|\.history\b|\.storage\.sync/);
 });

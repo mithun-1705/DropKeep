@@ -30,10 +30,19 @@
       <div class="hero" aria-live="polite">
         <div class="label">Free to keep</div>
         <h2 id="summary">Checking…</h2>
-        <span id="checked">Looking for games</span>
+        <span id="breakdown">Looking for offers</span>
       </div>
+      <nav id="filters" aria-label="Filter offers">
+        <button data-store="all" aria-pressed="true">All <span id="all-count"></span></button>
+        <button data-store="epic" aria-pressed="false">Epic <span id="epic-count"></span></button>
+        <button data-store="steam" aria-pressed="false">Steam <span id="steam-count"></span></button>
+      </nav>
       <div id="stores"></div>
       <p id="error" role="alert" hidden></p>
+      <div id="sources">
+        <span id="checked"></span>
+        <a id="credit" href="https://www.gamerpower.com/" rel="noopener noreferrer" target="_blank">Via GamerPower <svg><use href="#external"/></svg></a>
+      </div>
       <footer>
         <button id="privacy"><svg><use href="#shield"/></svg>No account access</button>
         <span id="schedule"></span>
@@ -50,6 +59,10 @@
           <input type="checkbox" role="switch" id="autoCheck">
         </label>
         <label>
+          <span><strong>Extra Epic giveaways</strong>Also check GamerPower for PC games outside Epic’s featured list. Turn off for store-only checks.</span>
+          <input type="checkbox" role="switch" id="expanded">
+        </label>
+        <label>
           <span><strong>Desktop alerts</strong>Notify me when a new free game appears.</span>
           <input type="checkbox" role="switch" id="notifications">
         </label>
@@ -61,7 +74,7 @@
       <p id="permission-status" role="status" hidden></p>
       <div class="details">
         <h3><svg><use href="#shield"/></svg> Privacy</h3>
-        <p>Dropkeep checks public Epic and Steam listings without cookies. The stores receive your IP address and normal request headers.</p>
+        <p>Epic, Steam and, when enabled, GamerPower receive your IP address and normal request headers. Checks omit cookies.</p>
         <p>Only settings, public offers and check status stay on this device. No analytics, account access or browsing history.</p>
         <p>Confirm the price is zero and claim in the store. Install in your launcher. Dropkeep never confirms an order or installation.</p>
       </div>

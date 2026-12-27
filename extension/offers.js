@@ -4,13 +4,20 @@ export const STORES = {
   epic: {
     name: 'Epic Games',
     feed: 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US',
-    browse: 'https://store.epicgames.com/en-US/free-games',
+    browse: 'https://store.epicgames.com/en-US/browse?category=Game&priceTier=tierDiscouted&sortBy=currentPrice&sortDir=ASC',
   },
   steam: {
     name: 'Steam',
     feed: 'https://store.steampowered.com/search/results/?query&start=0&count=100&maxprice=free&specials=1&category1=998&infinite=1&l=english',
-    browse: 'https://store.steampowered.com/search/?maxprice=free&specials=1&category1=998',
+    browse: 'https://store.steampowered.com/search/?maxprice=free&specials=1',
   },
+};
+
+export const FEEDS = {
+  epic: STORES.epic.feed,
+  steam: STORES.steam.feed,
+  dlc: STORES.steam.feed.replace('category1=998', 'category1=21'),
+  community: 'https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game',
 };
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,149}$/i;
@@ -21,11 +28,11 @@ const textOnly = value => typeof value === 'string'
 const array = value => Array.isArray(value) ? value : [];
 
 // Build destinations from validated identifiers. Never follow URLs supplied by a feed.
-export function links({ store, product }) {
+export function links({ store, product, dlc, community, title }) {
   if (store === 'steam' && typeof product === 'string' && APP_ID.test(product)) {
     return {
       web: 'https://store.steampowered.com/app/' + product + '/',
-      launcher: 'steam://install/' + product,
+      ...(!dlc && { launcher: 'steam://install/' + product }),
     };
   }
   if (store === 'epic' && typeof product === 'string' && SLUG.test(product)) {
@@ -33,6 +40,13 @@ export function links({ store, product }) {
       web: 'https://store.epicgames.com/en-US/p/' + product,
       launcher: 'com.epicgames.launcher://store/product/' + product,
     };
+  }
+  if (community && store === 'epic' && title) {
+    const search = new URL('https://store.epicgames.com/en-US/browse');
+    search.searchParams.set('q', title);
+    search.searchParams.set('sortBy', 'relevancy');
+    search.searchParams.set('sortDir', 'DESC');
+    return { web: search.href };
   }
   return { web: store === 'steam' ? STORES.steam.browse : STORES.epic.browse };
 }
@@ -107,12 +121,12 @@ function steamTitle(html) {
   ));
 }
 
-export function parseSteam(data) {
+export function parseSteam(data, dlc = false) {
   const html = data?.results_html;
   if (![1, true].includes(data?.success) || typeof html !== 'string' || !Number.isInteger(data.total_count)) {
     throw new Error('Unexpected Steam response');
   }
-  // Steam's games-only specials search returns fragments of HTML, including
+  // Steam's specials search returns fragments of HTML, including
   // unrelated paid games. A single price block must show both 100% and zero.
   const results = new Map();
   let understood = 0;
@@ -128,14 +142,53 @@ export function parseSteam(data) {
     if (!blocks.some(b => /\bdata-discount=["']100["']/i.test(b)
       && /\bdata-price-final=["']0["']/i.test(b))) continue;
     if (/\b(free weekend|free trial|playtest|demo)\b/i.test(title)) continue;
-    results.set(product, { store: 'steam', key: 'steam:' + product, product, title });
+    results.set(product, { store: 'steam', key: 'steam:' + product, product, title, ...(dlc && { dlc }) });
   }
   if (data.total_count > 0 && !understood) throw new Error('Unrecognized Steam markup');
   return { games: [...results.values()], next: null };
 }
 
-export async function fetchOffers(store, request = fetch) {
-  const response = await request(STORES[store].feed, {
+// GamerPower supplies a calendar day and a redirect, not the Epic slug or
+// precise time. These optional corrections were checked against the store.
+// They never create a listing. A fresh active ID and matching end day are
+// required. Unrecognized promotions go to a title search on Epic.
+const verified = new Map([
+  [3917, ['unbeatable-e0ea49', '2026-12-27T16:00Z']],
+  [3915, ['the-seven-enchantments-374db8', '2026-12-29T20:02Z']],
+  [3886, ['bunnyhop-a179fb', '2026-12-31T22:00Z']],
+  [3555, ['together-after-dark-fa0ce0', '2027-01-02T03:03Z']],
+  [3887, ['courier-of-the-dead-a4dcd9', '2027-01-03T23:00Z']],
+  [3876, ['wondering-heart-411758', '2027-01-09T01:27Z']],
+  [3877, ['pinlody-midnight-gold-0befd9', '2027-01-09T01:28Z']],
+]);
+
+export function parseCommunity(data, now) {
+  if (data?.status === 0 || data?.status === 201) return { games: [], next: null };
+  if (!Array.isArray(data)) throw new Error('Unexpected giveaway index');
+  const games = [];
+  for (const item of data) {
+    if (item?.status !== 'Active' || item.type !== 'Game' || !Number.isSafeInteger(item.id)) continue;
+    const platforms = textOnly(item.platforms).toLowerCase().split(/\s*,\s*/);
+    if (!platforms.includes('pc') || !platforms.includes('epic games store')) continue;
+    const title = textOnly(item.title).replace(/\s+giveaway\s*$/i, '')
+      .replace(/\s*\(Epic Games(?: Store)?\)\s*$/i, '').trim();
+    if (!title || /\b(free weekend|free trial|playtest|demo|beta key|dlc|mobile)\b/i.test(title)) continue;
+    const date = textOnly(item.end_date).match(/^\d{4}-\d\d-\d\d/)?.[0];
+    if (!date) continue;
+    const [slug, deadline] = verified.get(item.id) ?? [];
+    const exact = deadline?.startsWith(date + 'T');
+    const end = exact ? Date.parse(deadline) : Date.parse(date + 'T00:00:00Z') + 86_400_000;
+    if (!Number.isFinite(end) || end <= now) continue;
+    games.push({
+      store: 'epic', key: 'gp:' + item.id + ':' + date, title, community: true,
+      product: exact ? slug : '', end, ...(exact ? {} : { approximate: date }),
+    });
+  }
+  return { games, next: null };
+}
+
+export async function fetchOffers(source, request = fetch) {
+  const response = await request(FEEDS[source], {
     method: 'GET',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
@@ -144,6 +197,9 @@ export async function fetchOffers(store, request = fetch) {
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error('Store unavailable');
+  if (source === 'community' && response.status === 201) return { games: [], next: null };
   const data = await response.json();
-  return store === 'epic' ? parseEpic(data, Date.now()) : parseSteam(data);
+  if (source === 'epic') return parseEpic(data, Date.now());
+  if (source === 'community') return parseCommunity(data, Date.now());
+  return parseSteam(data, source === 'dlc');
 }

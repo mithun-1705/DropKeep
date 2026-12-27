@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORES } from '../extension/offers.js';
+import { FEEDS } from '../extension/offers.js';
 
 function event() {
   const listeners = new Set();
@@ -48,7 +48,9 @@ test('Worker schedules checks, deduplicates alarms, respects opt-ins and support
   };
   globalThis.fetch = async url => {
     requests++;
-    return { ok: true, json: async () => url === STORES.epic.feed
+    if (url === FEEDS.community) return { ok: true, json: async () => [] };
+    if (url === FEEDS.dlc) return { ok: true, json: async () => ({ success: 1, total_count: 0, results_html: '' }) };
+    return { ok: true, json: async () => url === FEEDS.epic
       ? { data: { Catalog: { searchStore: { elements: [] } } } }
       : { success: 1, total_count: ids.length, results_html: ids.map(id =>
         '<a data-ds-appid="' + id + '" class="search_result_row"><span class="title">Game '
@@ -56,7 +58,7 @@ test('Worker schedules checks, deduplicates alarms, respects opt-ins and support
   };
   await import('../extension/worker.js');
   await chrome.runtime.onInstalled.emit();
-  assert.equal(requests, 2);
+  assert.equal(requests, 4);
   assert.equal(alarms.get('hourly').periodInMinutes, 60);
   assert.equal(badge.at(-1), '1');
   assert.equal(alerts.length, 0);
@@ -67,9 +69,9 @@ test('Worker schedules checks, deduplicates alarms, respects opt-ins and support
   state.autoOpen = true;
   ids = [10, 11, 12, 13, 14];
   await Promise.all([tick(), tick()]);
-  assert.equal(requests, 4);
+  assert.equal(requests, 8);
   assert.equal(alerts.length, 1);
-  assert.equal(alerts[0].title, '4 new free games');
+  assert.equal(alerts[0].title, '4 new free offers');
   assert.equal(tabs.length, 3);
   assert.equal(tabs[0].url, 'https://store.steampowered.com/app/11/');
   assert.ok(tabs.every(tab => tab.active === false));
@@ -83,14 +85,17 @@ test('Worker schedules checks, deduplicates alarms, respects opt-ins and support
   assert.equal(badge.at(-1), '');
   await tick();
   await chrome.runtime.onStartup.emit();
-  assert.equal(requests, 6);
+  assert.equal(requests, 12);
+  state.expanded = false;
+  await chrome.storage.onChanged.emit({ expanded: { newValue: false } }, 'local');
+  assert.equal(state.catalog.community, undefined);
   ids.push(15);
   const message = { type: 'check' };
   await chrome.runtime.onMessage.emit(message, { id: 'other' }, () => assert.fail('Foreign message received'));
-  assert.equal(requests, 6);
+  assert.equal(requests, 12);
   const success = await new Promise(resolve => chrome.runtime.onMessage.emit(message, { id: 'test' }, resolve));
   assert.equal(success, true);
-  assert.equal(requests, 8);
+  assert.equal(requests, 15);
   assert.equal(state.catalog.steam.games.length, 6);
   assert.equal(alarms.size, 0);
   assert.equal(alerts.length, 1);
