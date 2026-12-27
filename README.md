@@ -2,13 +2,6 @@
 
 A Chrome extension that watches **Epic Games Store** and **Steam** for games and add-ons you can claim for free and keep. It works directly in Chrome, with no Dropkeep account, API key, analytics or developer server.
 
-<p>
-  <img src="docs/games.png" width="355" alt="Dropkeep listing games with time remaining">
-  <img src="docs/steam.png" width="355" alt="Steam add-ons labeled as requiring the base game">
-</p>
-
-*Screenshots from a December 2026 check. Offers change and may vary by region.*
-
 ## Install in Chrome
 
 1. Download and extract the extension ZIP, or clone this repository.
@@ -51,7 +44,7 @@ Turning automatic checks off also pauses alerts and automatic tab opening. You c
 
 ## Privacy
 
-Background checks make three fixed requests to Epic and Steam and one to GamerPower when enabled. Cookies and referrers are omitted. Each service still receives network information such as your IP address. Opening a store page manually or through the optional setting is a normal visit and can use your sign-in session. See the [privacy notice](PRIVACY.md) and [settings screenshot](docs/settings.png).
+Background checks make three fixed requests to Epic and Steam and one to GamerPower when enabled. Cookies and referrers are omitted. Each service still receives network information such as your IP address. Opening a store page manually or through the optional setting is a normal visit and can use your sign-in session. See the [privacy notice](PRIVACY.md).
 
 ## Development
 
