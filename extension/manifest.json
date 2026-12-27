@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dropkeep – Free Game Alerts",
-  "description": "Find limited-time free games on Epic and Steam. Get alerts, open offers and hand off to your launcher. No account access.",
+  "description": "Get alerts for free games and add-ons on Epic and Steam.",
   "version": "1.1.0",
   "minimum_chrome_version": "120",
   "icons": {
