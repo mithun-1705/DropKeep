@@ -4,13 +4,7 @@ Get alerts for free games and add-ons on Epic and Steam.
 
 Dropkeep checks for giveaways every hour while Chrome is running. Turn on desktop alerts in **Settings**. Claim each offer in the store and install it through your launcher.
 
-## Install
-
-### Chrome Web Store
-
-The unlisted link isn’t available yet. Once it’s live, choose **Add to Chrome** to install without Developer mode.
-
-### Download the ZIP from GitHub
+## Install from GitHub
 
 1. Select **Code → Download ZIP** and extract the ZIP.
 2. Open `chrome://extensions` and turn on **Developer mode**.
