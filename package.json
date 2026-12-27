@@ -8,5 +8,5 @@
     "test": "node --test",
     "package": "node tools/package.js"
   },
-  "engines": { "node": ">=22" }
+  "engines": { "node": ">=24" }
 }

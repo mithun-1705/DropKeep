@@ -20,8 +20,13 @@ Dropkeep checks public listings without cookies or account access. Settings and 
 
 ## Development
 
-With Node.js 24, run `npm test` to test the extension and `npm run package` to create a ZIP in `dist/`.
+Development requires Node.js 24 or later.
+
+- `npm test` runs the test suite.
+- `npm run package` creates a ZIP in `dist/`.
 
 ## License
 
-The code uses the [MIT license](LICENSE). Third-party offer data remains subject to its providers’ terms.
+© 2026 [mithun-1705](https://github.com/mithun-1705). The code uses the [MIT license](LICENSE). Third-party offer data remains subject to its providers’ terms.
+
+Dropkeep is not affiliated with or endorsed by Epic Games or Valve.
