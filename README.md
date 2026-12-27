@@ -2,6 +2,8 @@
 
 Get alerts for free games and add-ons on Epic and Steam.
 
+![Dropkeep showing free games, time left to claim them, and filters for Epic and Steam](docs/dropkeep.png)
+
 Dropkeep checks for giveaways every hour while Chrome is running. Turn on desktop alerts in **Settings**. Claim each offer in the store and install it through your launcher.
 
 ## Install from GitHub
@@ -27,6 +29,8 @@ Development requires Node.js 24 or later.
 
 ## License
 
-© 2026 [Mithun](https://github.com/mithun-1705). The code uses the [MIT license](LICENSE). Third-party offer data remains subject to its providers’ terms.
+© 2026 [Mithun](https://github.com/mithun-1705). The [MIT license](LICENSE) covers Dropkeep’s code and original artwork, including the treasure chest and [README image](docs/dropkeep.png).
+
+Third-party offer data remains subject to its providers’ terms.
 
 Dropkeep is not affiliated with or endorsed by Epic Games or Valve.
