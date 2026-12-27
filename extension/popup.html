@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dropkeep</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1.5 5.7M20 4v7h-7"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.6 2 .9L19.1 4 22 8l-2 2v4l2 2-2.9 4-2.4-1.5-2 .9L14 22h-4l-.7-2.6-2-.9L4.9 20 2 16l2-2v-4L2 8l2.9-4 2.4 1.5 2-.9z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5z"/><path d="m8.5 11.5 2.5 2.6 4.7-5"/></symbol>
+    <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></symbol>
+    <symbol id="client" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="13.5" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m4 5 10 7L4 19zM19 5v14"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  </svg>
+  <main>
+    <section id="home">
+      <header>
+        <img width="32" height="32" src="icons/128.png" alt="">
+        <h1>Dropkeep</h1>
+        <button id="check" class="square" aria-label="Check for games now" title="Check for games now"><svg><use href="#refresh"/></svg></button>
+        <button id="settings" class="square" aria-label="Settings" title="Settings"><svg><use href="#gear"/></svg></button>
+      </header>
+      <div class="hero" aria-live="polite">
+        <div class="label">Free to keep</div>
+        <h2 id="summary">Checking…</h2>
+        <span id="checked">Looking for games</span>
+      </div>
+      <div id="stores"></div>
+      <p id="error" role="alert" hidden></p>
+      <footer>
+        <button id="privacy"><svg><use href="#shield"/></svg>No account access</button>
+        <span id="schedule"></span>
+      </footer>
+    </section>
+    <section id="options" hidden>
+      <header>
+        <button id="back-button" class="square" aria-label="Back to games"><svg><use href="#back"/></svg></button>
+        <h1>Settings</h1>
+      </header>
+      <div class="panel">
+        <label>
+          <span><strong>Automatic checks</strong>Check when Chrome starts, every hour and around Epic’s next giveaway.</span>
+          <input type="checkbox" role="switch" id="autoCheck">
+        </label>
+        <label>
+          <span><strong>Desktop alerts</strong>Notify me when a new free game appears.</span>
+          <input type="checkbox" role="switch" id="notifications">
+        </label>
+        <label>
+          <span><strong>Open new offers automatically</strong>Open up to three background store tabs per check. These use your normal browser session.</span>
+          <input type="checkbox" role="switch" id="autoOpen">
+        </label>
+      </div>
+      <p id="permission-status" role="status" hidden></p>
+      <div class="details">
+        <h3><svg><use href="#shield"/></svg> Privacy</h3>
+        <p>Dropkeep checks public Epic and Steam listings without cookies. The stores receive your IP address and normal request headers.</p>
+        <p>Only settings, public offers and check status stay on this device. No analytics, account access or browsing history.</p>
+        <p>Confirm the price is zero and claim in the store. Install in your launcher. Dropkeep never confirms an order or installation.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

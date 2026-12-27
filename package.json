@@ -1,0 +1,12 @@
+{
+  "name": "dropkeep",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "package": "node tools/package.js"
+  },
+  "engines": { "node": ">=22" }
+}
